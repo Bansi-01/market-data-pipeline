@@ -1,1 +1,2 @@
 streamlit==1.69.0
+pyalex==0.18
