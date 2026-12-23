@@ -1,0 +1,22 @@
+---
+description: Use the repo .venv for every Python command and package install
+alwaysApply: true
+---
+
+# Python virtual environment
+
+This repo has a virtual environment at `.venv`. Use it for every Python command, script, and package install. Do not create another virtual environment.
+
+On Windows, call the interpreters directly:
+
+```powershell
+# Run a script or module
+.\.venv\Scripts\python.exe script.py
+.\.venv\Scripts\python.exe -m pytest
+
+# Install or inspect packages
+.\.venv\Scripts\pip.exe install -r requirements.txt
+.\.venv\Scripts\pip.exe list
+```
+
+Do not use bare `python`, `python3`, `pip`, or `py`, and do not run `python -m venv` or `uv venv`. Activating `.venv` is optional; the executables above are enough.
