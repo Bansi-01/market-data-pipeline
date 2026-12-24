@@ -254,10 +254,8 @@ def insert_papers(rows: list[dict[str, Any]]) -> tuple[int, int]:
     return inserted, skipped_existing
 
 
-def ingest(path: Path) -> None:
-    papers = load_papers(path)
-    print(f"Loaded {len(papers)} papers from {path}")
-
+def ingest_works(papers: list[dict]) -> tuple[int, int]:
+    """Flatten OpenAlex works and insert them into the papers table."""
     rows, skipped_invalid, skipped_duplicate = process_papers(papers)
     print(
         f"Processed {len(rows)} unique papers "
@@ -270,6 +268,13 @@ def ingest(path: Path) -> None:
         f"Inserted {inserted} papers; "
         f"skipped {skipped_existing} already in the papers table."
     )
+    return inserted, skipped_existing
+
+
+def ingest(path: Path) -> None:
+    papers = load_papers(path)
+    print(f"Loaded {len(papers)} papers from {path}")
+    ingest_works(papers)
 
 
 def parse_args() -> argparse.Namespace:

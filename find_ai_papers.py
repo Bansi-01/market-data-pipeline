@@ -81,6 +81,51 @@ def _works_query(clause: str, from_publication_date: str, to_publication_date: s
     )
 
 
+def configure_openalex() -> None:
+    """Apply OpenAlex client settings from the environment."""
+    config.max_retries = 4
+    config.retry_backoff_factor = 0.5
+    email = os.environ.get("OPENALEX_EMAIL")
+    api_key = os.environ.get("OPENALEX_API_KEY")
+    if email:
+        config.email = email
+    if api_key:
+        config.api_key = api_key
+
+
+def fetch_recent_ai_papers() -> tuple[list[dict], dict]:
+    """Look up the AI taxonomy and download works published in the last few days."""
+    configure_openalex()
+
+    from_publication_date = (date.today() - timedelta(days=LOOKBACK_DAYS)).isoformat()
+    print(f'Searching OpenAlex fields and subfields for "{SEARCH_TERM}"...')
+    fields, subfields = find_ai_field_and_subfield()
+    if fields:
+        print("AI fields:", ", ".join(f"{f['id']} ({f['display_name']})" for f in fields))
+    else:
+        print("No OpenAlex field named Artificial Intelligence")
+    if subfields:
+        print(
+            "AI subfields:",
+            ", ".join(f"{s['id']} ({s['display_name']})" for s in subfields),
+        )
+    else:
+        print("No OpenAlex subfield named Artificial Intelligence")
+
+    papers = fetch_recent_works(fields, subfields, from_publication_date)
+    print(f"Retrieved {len(papers)} papers")
+    query = {
+        "search": SEARCH_TERM,
+        "api_filters": api_filter_clauses(fields, subfields),
+        "fields": fields,
+        "subfields": subfields,
+        "from_publication_date": from_publication_date,
+        "to_publication_date": date.today().isoformat(),
+        "lookback_days": LOOKBACK_DAYS,
+    }
+    return papers, query
+
+
 def fetch_recent_works(
     fields: list[dict], subfields: list[dict], from_publication_date: str
 ) -> list[dict]:
@@ -118,50 +163,16 @@ def fetch_recent_works(
 
 
 def main() -> None:
-    config.max_retries = 4
-    config.retry_backoff_factor = 0.5
-    email = os.environ.get("OPENALEX_EMAIL")
-    api_key = os.environ.get("OPENALEX_API_KEY")
-    if email:
-        config.email = email
-    if api_key:
-        config.api_key = api_key
-
     OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
 
-    from_publication_date = (date.today() - timedelta(days=LOOKBACK_DAYS)).isoformat()
     fetched_at = datetime.now(timezone.utc)
-
-    print(f'Searching OpenAlex fields and subfields for "{SEARCH_TERM}"...')
-    fields, subfields = find_ai_field_and_subfield()
-    if fields:
-        print("AI fields:", ", ".join(f"{f['id']} ({f['display_name']})" for f in fields))
-    else:
-        print("No OpenAlex field named Artificial Intelligence")
-    if subfields:
-        print(
-            "AI subfields:",
-            ", ".join(f"{s['id']} ({s['display_name']})" for s in subfields),
-        )
-    else:
-        print("No OpenAlex subfield named Artificial Intelligence")
-
-    papers = fetch_recent_works(fields, subfields, from_publication_date)
-    print(f"Retrieved {len(papers)} papers")
+    papers, query = fetch_recent_ai_papers()
 
     stamp = fetched_at.strftime("%Y%m%d_%H%M%S")
     output_path = OUTPUT_DIR / f"ai_papers_{stamp}.json"
     payload = {
         "fetched_at": fetched_at.isoformat(),
-        "query": {
-            "search": SEARCH_TERM,
-            "api_filters": api_filter_clauses(fields, subfields),
-            "fields": fields,
-            "subfields": subfields,
-            "from_publication_date": from_publication_date,
-            "to_publication_date": date.today().isoformat(),
-            "lookback_days": LOOKBACK_DAYS,
-        },
+        "query": query,
         "count": len(papers),
         "papers": papers,
     }
