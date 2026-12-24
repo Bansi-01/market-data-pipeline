@@ -78,6 +78,34 @@ The dump looks like `temp/ai_papers_YYYYMMDD_HHMMSS.json` and contains `fetched_
 
 The script accepts a dump with a `papers` list, a list of paper objects, or a single paper object. Duplicate `openalex_id` values in the file are dropped. Existing IDs already in the table are skipped with `ON CONFLICT (openalex_id) DO NOTHING`.
 
+## Dashboard
+
+`dashboard.py` connects to Neon and opens a Streamlit view of the `papers` table. Sidebar filters cover publication date, work type, research field, and open access. The latest publication date can look smaller if papers for that day are still being indexed.
+
+```powershell
+.\.venv\Scripts\python.exe -m streamlit run dashboard.py
+```
+
+Then open [http://localhost:8501](http://localhost:8501).
+
+### What the dashboard shows
+
+**Headline metrics.** A single row shows paper count, open-access share, full-text share, cited share, solo-authored share, and international collaboration share (`countries_distinct_count` greater than 1). A compact bar under that row breaks open access into gold, green, hybrid, bronze, diamond, and closed.
+
+**Trends and overview.** A full-width daily volume line, papers-by-day bars, day-over-day change, open-access / full-text / preprint rates by day, and a stacked work-type mix by day. The daily table includes volume, change, access rates, preprint share, average authors, and cited papers. A work-type chart sits below the trend block.
+
+**Topics.** Distinct topic count, leading topic and its share, top topics, subfields, fields, and domains. A field comparison table shows paper count, open-access rate, average citations, and average authors.
+
+**Journals and sources.** Distinct source count, share of the top two sources, journal share, top sources, source types, and a source-type comparison of volume, open access, full text, and average citations.
+
+**Collaboration.** Average and median authors, average institutions, average countries, team-size bands, country-span bands, and collaboration by field.
+
+**Impact.** Cited paper count, papers with 10 or more citations, average references, papers flagged in the top 10% of citations, citation bands, average citations by field, and the most cited papers. Citation counts are still low because the papers are recent.
+
+**Geography.** Distinct lead countries and languages, missing lead-country share, top lead countries, and top languages.
+
+**Data quality.** Completeness for DOI, first author, lead country, source, language, FWCI, citation percentile, and topic score, plus retracted-paper count. The four SQL checks from `data_quality_tests.py` run on the full table: required fields, citation counts, score ranges, and duplicates.
+
 ## Scripts
 
 | File | Role |
@@ -87,5 +115,6 @@ The script accepts a dump with a `papers` list, a list of paper objects, or a si
 | `ingest_papers.py` | Flatten a JSON dump and insert papers with deduplication |
 | `create_papers_table.py` | Create the `papers` table from `simplified_schema.sql` |
 | `data_quality_tests.py` | Run SQL data tests on the `papers` table and write a report |
+| `dashboard.py` | Streamlit dashboard of fundamental insights from the papers table |
 | `db_connection.py` | Open a connection to the Neon PostgreSQL database |
 | `simplified_schema.sql` | Dashboard schema for the `papers` table |
